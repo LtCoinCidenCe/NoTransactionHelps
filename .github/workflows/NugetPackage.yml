@@ -1,0 +1,29 @@
+name: 'Nuget package publish'
+
+on:
+  push:
+    tags:
+      - nuget*
+
+permissions:
+  contents: read
+  packages: write        # critical
+
+jobs:
+  publishNuget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: '0'
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.x
+      - name: build Release
+        run: dotnet dotnet build -c Release NTH.Library/NTH.Library.csproj
+      - name: Publish Nuget Library
+        run: |
+          dotnet nuget push "NTH.Library/bin/Release/*.nupkg" \
+            --source "https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" \
+            --api-key ${{ secrets.GITHUB_TOKEN }}
