@@ -18,12 +18,12 @@ namespace NTH.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/User")]
-#pragma warning disable CS9113 // 参数未读。
+#pragma warning disable CS9113 // Parameter is unread.
 public class UserController(ILogger<UserController> logger,
 	SQLiteContext database,
 	UserService userService,
 	[FromServices] RequestingUser requestingUser) : ControllerBase
-#pragma warning restore CS9113 // 参数未读。
+#pragma warning restore CS9113 // Parameter is unread.
 {
 	[HttpGet]
 	[ProducesResponseType<ICollection<UserID>>((int)HttpStatusCode.OK)]
@@ -37,7 +37,7 @@ public class UserController(ILogger<UserController> logger,
 			.ToList();
 		users.ForEach(x =>
 		{
-			// non-public data
+			// non-public data remove
 			x.Password = "";
 			x.PasswordChangeDate = DateTimeOffset.MinValue;
 		});
