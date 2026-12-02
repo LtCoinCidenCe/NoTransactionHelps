@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using NTH.Models.Author;
 using NTH.Models.CharacterReality;
 using NTH.Models.DLPTask;
@@ -11,17 +12,27 @@ using NTH.Utilities;
 
 namespace NTH.DBContext;
 
-public class SQLiteContext(DbContextOptions<SQLiteContext> options,
-	IConfiguration diConfiguration) : DbContext(options)
+public class SQLiteContext : DbContext
 {
-	private readonly string NTHDBPath = diConfiguration["NTHDBPath"]
-			?? diConfiguration["NTHDataPath"]
-			?? throw new NTHException("NTHDataPath configuration is not provided");
+	private readonly string NTHDBPath;
+
+	public SQLiteContext(DbContextOptions<SQLiteContext> options, IConfiguration diConfiguration) : base(options)
+	{
+		string?[] candidates = [diConfiguration["NTHDBPath"], diConfiguration["NTHDataPath"]];
+		foreach (var candidate in candidates)
+		{
+			if (!string.IsNullOrWhiteSpace(candidate))
+			{
+				NTHDBPath = candidate;
+				return;
+			}
+		}
+		throw new NTHException("NTHDataPath configuration is not provided");
+	}
 
 	protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 	{
-		optionsBuilder.UseSqlite($"Data Source={NTHDBPath}/NTHdatabase.db")
-		.EnableSensitiveDataLogging();
+		optionsBuilder.UseSqlite($"Data Source={NTHDBPath}/NTHdatabase.db");
 	}
 
 	protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -32,6 +43,24 @@ public class SQLiteContext(DbContextOptions<SQLiteContext> options,
 			foreignKey.DeleteBehavior = DeleteBehavior.Restrict;
 		}
 	}
+
+	public async Task Flush(ILogger? logger)
+	{
+		var queryEnumerable = Database.SqlQueryRaw<WALCheckpointResult>("PRAGMA wal_checkpoint(TRUNCATE);").AsAsyncEnumerable();
+		await foreach (var result in queryEnumerable)
+		{
+			if (logger is null)
+				return;
+			if (result is null)
+			{
+				logger.LogWarning("SQLite flush result is null");
+				return;
+			}
+			logger.LogInformation("busy:{busy} log:{log} checkpointed:{checkpointed}", result.busy, result.log, result.checkpointed);
+		}
+	}
+
+	public record WALCheckpointResult(int busy, int log, int checkpointed);
 
 	public DbSet<ProgramStart> ProgramStarts { get; set; }
 

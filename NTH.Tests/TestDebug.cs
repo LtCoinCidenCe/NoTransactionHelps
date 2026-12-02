@@ -81,7 +81,8 @@ public sealed class TestDebug
 	[TestMethod]
 	public async Task BasicTableDataExists()
 	{
-		SQLiteContext dbContext = _factory.Services.CreateScope().ServiceProvider.GetRequiredService<SQLiteContext>();
+		using var scope = _factory.Services.CreateScope();
+		SQLiteContext dbContext = scope.ServiceProvider.GetRequiredService<SQLiteContext>();
 		Assert.IsTrue(dbContext.Users.Any());
 		Assert.IsNotNull(dbContext.Users.FirstOrDefault(x => x.Username == "apexTan"));
 	}
@@ -108,7 +109,7 @@ public sealed class TestDebug
 
 		foreach (var nicoA in nicoAuthorsID)
 		{
-			var request = new HttpRequestMessage(HttpMethod.Post, "api/Author/dlp");
+			using var request = new HttpRequestMessage(HttpMethod.Post, "api/Author/dlp");
 			request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
 			request.Content = JsonContent.Create(nicoA);
 			var response = await client.SendAsync(request);
@@ -125,7 +126,8 @@ public sealed class TestDebug
 			YtdlpInstanceService.TaskStation.Release();
 			await Task.Delay(2000);
 		}
-		SQLiteContext dbContext = _factory.Services.CreateScope().ServiceProvider.GetRequiredService<SQLiteContext>();
+		using var scope = _factory.Services.CreateScope();
+		SQLiteContext dbContext = scope.ServiceProvider.GetRequiredService<SQLiteContext>();
 		var author = await dbContext.Authors.Include(x => x.Videos).AsNoTracking().FirstOrDefaultAsync(x => x.Name == "くうい");
 		Assert.IsNotNull(author, "Targeted author is not documented");
 		Assert.IsGreaterThan(3, author.Videos.Count, "Targeted videos are not documented enough");
@@ -143,6 +145,7 @@ public sealed class TestDebug
 		request.Content = new StringContent("");
 		var response = await client.SendAsync(request);
 		response.EnsureSuccessStatusCode();
+		request.Dispose();
 		for (int i = 0; i < 4; i++)
 		{
 			request = new HttpRequestMessage(HttpMethod.Post, "api/Login/InvitationLink");
@@ -150,6 +153,7 @@ public sealed class TestDebug
 			request.Content = new StringContent("");
 			response = await client.SendAsync(request);
 			response.EnsureSuccessStatusCode();
+			request.Dispose();
 		}
 		var ljnk = await response.Content.ReadAsStringAsync();
 
@@ -175,8 +179,10 @@ public sealed class TestDebug
 		request.Content = JsonContent.Create(dto);
 		response = await client.SendAsync(request);
 		response.EnsureSuccessStatusCode();
+		request.Dispose();
 
-		SQLiteContext dbContext = _factory.Services.CreateScope().ServiceProvider.GetRequiredService<SQLiteContext>();
+		using var scope = _factory.Services.CreateScope();
+		SQLiteContext dbContext = scope.ServiceProvider.GetRequiredService<SQLiteContext>();
 		var invitationDB = dbContext.UserInvitationLinks.AsNoTracking().FirstOrDefault(x => x.ID == ID);
 		Assert.IsNotNull(invitationDB);
 		Assert.IsNotNull(invitationDB.CreatedUser);
