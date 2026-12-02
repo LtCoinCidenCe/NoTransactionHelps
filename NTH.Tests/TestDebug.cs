@@ -164,7 +164,6 @@ public sealed class TestDebug
 		var ID = long.Parse(theURI.Query.Substring(j + 3, 6).Split('&')[0]);
 
 		request = new HttpRequestMessage(HttpMethod.Post, "api/Login/InvitedAccountCreation");
-		request.Dispose();
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
 		var dto = new AccountCreationDTO()
 		{
@@ -180,6 +179,7 @@ public sealed class TestDebug
 		request.Content = JsonContent.Create(dto);
 		response = await client.SendAsync(request);
 		response.EnsureSuccessStatusCode();
+		request.Dispose();
 
 		using var scope = _factory.Services.CreateScope();
 		SQLiteContext dbContext = scope.ServiceProvider.GetRequiredService<SQLiteContext>();
