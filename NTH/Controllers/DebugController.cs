@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using NTH.DBContext;
 using NTH.Middlewares;
@@ -93,6 +94,12 @@ public class DebugController : ControllerBase
 	{
 		var user = User;
 		return Ok("In debug mode, cookie");
+	}
+
+	[HttpGet("[action]")]
+	public async Task FlushDB()
+	{
+		await database.Flush(logger);
 	}
 
 	private NonSensitiveUserDTO shifeng(NewUserDTO userDude)
@@ -251,6 +258,8 @@ public class DebugController : ControllerBase
 
 		videoController = new VideoController(videoLogger, database, new RequestingUser() { UserID = 2, UserRole = UserRoleDTO.SystemAdministrator });
 		await videoController.CreateNewVideo(new NewVideoDTO { AuthorID = 1, Title = "过♂年", BilibiliPage = "https://www.bilibili.com/video/BV1Qs411X7QR" });
+
+		await database.Database.ExecuteSqlRawAsync("PRAGMA wal_checkpoint(TRUNCATE);");
 
 		logger.Log(LogLevel.Warning, "Database debug initialized.");
 		return Ok("Initialized");
