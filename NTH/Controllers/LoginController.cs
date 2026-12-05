@@ -27,16 +27,13 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 	[HttpPost]
 	public async Task<ActionResult<string>> Login(UserLoginDTO userLoginDTO)
 	{
-		var user = userService.Login(userLoginDTO);
-		if (user is null)
-			return BadRequest();
-		var passwordResult = passwordHasher.VerifyHashedPassword(userLoginDTO, user.Password, userLoginDTO.Password);
-		if (passwordResult == PasswordVerificationResult.Failed)
+		var loginResult = userService.Login(userLoginDTO);
+		if (loginResult.Result == PasswordVerificationResult.Failed)
 			return BadRequest();
 		var jwt = new JwtSecurityToken(
 			JwtHelper.ISSUER,
-			user.UserID.ToString(),
-			[new Claim("role", $"{(int)user.UserRole}")],
+			loginResult.ID.ToString(),
+			[new Claim("role", $"{(int)loginResult.Role}")],
 			notBefore: null,
 			expires: DateTime.Now + TimeSpan.FromMinutes(15),
 			new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtHelper.SECRET)),
@@ -46,8 +43,8 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 		// for cookie
 		var claims = new List<Claim>
 		{
-			new Claim("aud", user.UserID.ToString()),
-			new Claim(ClaimTypes.Role, $"{(int)user.UserRole}")
+			new Claim("aud", loginResult.ID.ToString()),
+			new Claim(ClaimTypes.Role, $"{(int)loginResult.Role}")
 		};
 		var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -158,8 +155,6 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 		Program.app.StopAsync();
 		return Ok("OK");
 	}
-
-	private readonly PasswordHasher<UserLoginDTO> passwordHasher = new();
 }
 
 public class InvitationToken
@@ -167,13 +162,4 @@ public class InvitationToken
 	public long ByUserAudit { get; set; }
 	public DateTimeOffset CreationDate { get; set; }
 	public int ConfidentNumber { get; set; } = Random.Shared.Next();
-}
-
-public class AccountCreationDTO
-{
-	[Required]
-	public long ID { get; set; }
-	[Required, MinLength(14), MaxLength(300)]
-	public required string Token { get; set; }
-	public required NewUserDTO NewUser { get; set; }
 }

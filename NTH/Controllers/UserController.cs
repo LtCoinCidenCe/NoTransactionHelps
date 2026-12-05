@@ -1,4 +1,3 @@
-using System.Collections;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -26,8 +25,8 @@ public class UserController(ILogger<UserController> logger,
 #pragma warning restore CS9113 // Parameter is unread.
 {
 	[HttpGet]
-	[ProducesResponseType<ICollection<UserID>>((int)HttpStatusCode.OK)]
-	public ICollection GetUsers()
+	[ProducesResponseType<IEnumerable<NonSensitiveUserDTO>>((int)HttpStatusCode.OK)]
+	public IEnumerable<NonSensitiveUserDTO> GetUsers()
 	{
 		var users = database.Users
 			.AsNoTracking()
@@ -35,13 +34,7 @@ public class UserController(ILogger<UserController> logger,
 			.Include(x => x.Contact)
 			.ThenInclude(contact => contact.Author)
 			.ToList();
-		users.ForEach(x =>
-		{
-			// non-public data remove
-			x.Password = "";
-			x.PasswordChangeDate = DateTimeOffset.MinValue;
-		});
-		return users;
+		return users.Select(NonSensitiveUserDTO.FromDBModel);
 	}
 
 	[HttpGet]
@@ -75,7 +68,7 @@ public class UserController(ILogger<UserController> logger,
 	public IActionResult SetDisplayName(long ID, [Length(2, 30)][FromBody] string newDisplayName)
 	{
 		if (requestingUser.UserID != ID)
-			if ((requestingUser.UserRole & UserRoleDTO.SystemAdministrator) != UserRoleDTO.SystemAdministrator)
+			if ((requestingUser.UserRole & UserRole.SystemAdministrator) != UserRole.SystemAdministrator)
 				return Unauthorized();
 
 		DisplaynameHistory? result = userService.SetDisplayName(ID, newDisplayName, null);
@@ -86,10 +79,11 @@ public class UserController(ILogger<UserController> logger,
 
 	[HttpPut]
 	[Route("{ID}/TitleWords")]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public IActionResult SetTitleWords(long ID, [MaxLength(250)][FromBody] string newTitleWords)
 	{
 		if (requestingUser.UserID != ID)
-			if ((requestingUser.UserRole & UserRoleDTO.SystemAdministrator) != UserRoleDTO.SystemAdministrator)
+			if ((requestingUser.UserRole & UserRole.SystemAdministrator) != UserRole.SystemAdministrator)
 				return Unauthorized();
 
 		int rows = userService.SetTitleWords(ID, newTitleWords);
@@ -103,10 +97,11 @@ public class UserController(ILogger<UserController> logger,
 
 	[HttpPut]
 	[Route("{ID}/Password")]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public IActionResult SetPassword(long ID, [MinLength(5)][FromBody] string newPassword)
 	{
 		if (requestingUser.UserID != ID)
-			if ((requestingUser.UserRole & UserRoleDTO.SystemAdministrator) != UserRoleDTO.SystemAdministrator)
+			if ((requestingUser.UserRole & UserRole.SystemAdministrator) != UserRole.SystemAdministrator)
 				return Unauthorized();
 
 		int rows = userService.SetPassword(ID, newPassword);
@@ -121,11 +116,11 @@ public class UserController(ILogger<UserController> logger,
 	[HttpPut]
 	[Route("{ID}/UserRole")]
 	[ProducesResponseType<UserRoleHistory>((int)HttpStatusCode.OK)]
-	public IActionResult SetUserRole([FromServices] IMemoryCache cache, [FromRoute] long ID, [FromBody] UserRoleDTO newUserRole)
+	public IActionResult SetUserRole([FromServices] IMemoryCache cache, [FromRoute] long ID, [FromBody] UserRole newUserRole)
 	{
-		if (requestingUser.UserRole < UserRoleDTO.Manager)
+		if (requestingUser.UserRole < UserRole.Manager)
 			return Unauthorized("at least manager");
-		if (newUserRole >= UserRoleDTO.SystemAdministrator && requestingUser.UserRole < UserRoleDTO.SystemAdministrator)
+		if (newUserRole >= UserRole.SystemAdministrator && requestingUser.UserRole < UserRole.SystemAdministrator)
 			return Unauthorized("needs a system admin to grant system admin");
 		UserRoleHistory? result = userService.SetUserRole(ID, newUserRole);
 		if (result is null)
@@ -134,28 +129,13 @@ public class UserController(ILogger<UserController> logger,
 		return Ok(result);
 	}
 
-	// [HttpGet]
-	// [Route("{ID}/Icon")]
-	// [ResponseCache(Duration = 86400)]
-	// public IActionResult GetUserIcon(long ID)
-	// {
-	// 	var iconID = database.Users.Where(x => x.ID == ID).Select(x => x.UserIconID).FirstOrDefault();
-	// 	if (iconID == Guid.Empty)
-	// 		return NotFound();
-	// 	var info = database.UserIconHistories.AsNoTracking().FirstOrDefault(x => x.GUID == iconID);
-	// 	if (info is null)
-	// 		return NotFound();
-	// 	byte[] image = info.Icon;
-	// 	return File(image, "image/png", $"{info.UserID}-{info.CreationDate.ToString("s")}.png");
-	// }
-
 	[HttpPut]
 	[Route("{ID}/Icon")]
 	[ProducesResponseType<Guid>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> SetUserIcon([FromRoute] long ID, IFormFile icon)
 	{
 		if (requestingUser.UserID != ID)
-			if ((requestingUser.UserRole & UserRoleDTO.SystemAdministrator) != UserRoleDTO.SystemAdministrator)
+			if ((requestingUser.UserRole & UserRole.SystemAdministrator) != UserRole.SystemAdministrator)
 				return Unauthorized();
 		if (icon.Length < 5 || icon.Length > UserIconHistory.MAX_ICON_SIZE)
 			return BadRequest("你想害我的库？");
@@ -221,10 +201,12 @@ public class UserCookieAssetController : ControllerBase
 		{
 			var potentialFile = Path.Join(UserIconPath, IconID.ToString() + '.' + ext);
 			if (System.IO.File.Exists(potentialFile))
-				return File(potentialFile, "image/" + ext);
+#pragma warning disable CA2000 // Dispose objects before losing scope
+				return File(System.IO.File.Open(potentialFile, FileMode.Open, FileAccess.Read, FileShare.Read), "image/" + ext);
+#pragma warning restore CA2000 // Dispose objects before losing scope
 		}
 		return NotFound();
 	}
 
-	public static string UserIconPath = null!;
+	public static string UserIconPath { get; set; } = null!;
 }

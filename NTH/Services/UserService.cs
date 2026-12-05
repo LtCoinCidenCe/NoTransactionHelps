@@ -1,18 +1,25 @@
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using NTH.Controllers;
 using NTH.DBContext;
 using NTH.Models.User;
 
 namespace NTH.Services;
 
+internal record LoginResult(long ID, UserRole Role, string DisplayName, PasswordVerificationResult Result);
+
 public class UserService(SQLiteContext database)
 {
-	/// <summary>
-	/// 
-	/// </summary>
+	internal LoginResult Login(UserLoginDTO userLoginDTO)
+	{
+		UserID? user = database.Users.AsNoTracking().Where(x => x.Username == userLoginDTO.Username && !x.IsDeleted).FirstOrDefault();
+		if (user is null)
+			return new LoginResult(0, UserRole.User, "", PasswordVerificationResult.Failed);
+		var result = passwordHasher.VerifyHashedPassword(userLoginDTO, user.Password, userLoginDTO.Password);
+		return new LoginResult(user.ID, user.UserRole, user.Displayname, result);
+	}
+
 	/// <param name="ID">can be number or username</param>
-	/// <returns></returns>
 	public UserID? GetUserByID(string ID)
 	{
 		System.Linq.Expressions.Expression<Func<UserID, bool>> predicate = x => x.Username == ID && !x.IsDeleted;
@@ -24,22 +31,6 @@ public class UserService(SQLiteContext database)
 				.FirstOrDefault(predicate);
 	}
 
-	public UserLoginResponse? Login(UserLoginDTO userLoginDTO)
-	{
-		return database.Users.AsNoTracking().Where(x => x.Username == userLoginDTO.Username && !x.IsDeleted).Select(x => new UserLoginResponse
-		{
-			UserID = x.ID,
-			Password = x.Password,
-			UserRole = x.UserRole
-		}).FirstOrDefault();
-	}
-
-	/// <summary>
-	/// 
-	/// </summary>
-	/// <param name="ID"></param>
-	/// <param name="newDisplayName"></param>
-	/// <param name="dateTime"></param>
 	/// <returns><b>null</b> if the user is not found. Else the new Display name history object</returns>
 	public DisplaynameHistory? SetDisplayName(long ID, string newDisplayName, DateTimeOffset? dateTime)
 	{
@@ -57,11 +48,6 @@ public class UserService(SQLiteContext database)
 		return newHistory;
 	}
 
-	/// <summary>
-	/// 
-	/// </summary>
-	/// <param name="ID"></param>
-	/// <param name="newTitleWords"></param>
 	/// <returns>updated rows</returns>
 	public int SetTitleWords(long ID, string newTitleWords)
 	{
@@ -74,15 +60,10 @@ public class UserService(SQLiteContext database)
 		return updated;
 	}
 
-	/// <summary>
-	/// 
-	/// </summary>
-	/// <param name="ID"></param>
-	/// <param name="password"></param>
 	/// <returns>updated rows</returns>
 	public int SetPassword(long ID, string password)
 	{
-		var hash = passwordHasher.HashPassword(UserLoginDTO.nullUser, password);
+		var hash = passwordHasher.HashPassword(nullUser, password);
 
 		var now = DateTimeOffset.UtcNow;
 		int updated = database.Users
@@ -93,13 +74,8 @@ public class UserService(SQLiteContext database)
 		return updated;
 	}
 
-	/// <summary>
-	/// 
-	/// </summary>
-	/// <param name="ID"></param>
-	/// <param name="newRole"></param>
 	/// <returns><b>null</b> if the user is not found. Else the new User Role History object</returns>
-	public UserRoleHistory? SetUserRole(long ID, UserRoleDTO newRole)
+	public UserRoleHistory? SetUserRole(long ID, UserRole newRole)
 	{
 		UserID? user = database.Users.FirstOrDefault(user => user.ID == ID && !user.IsDeleted);
 		if (user is null)
@@ -116,23 +92,18 @@ public class UserService(SQLiteContext database)
 		return newRow;
 	}
 
-	/// <summary>
-	/// This uses mutex to check username.
-	/// </summary>
-	/// <param name="newUser"></param>
 	/// <returns><b>null</b> if the username is already taken. Else the new created UserID</returns>
-	/// <exception cref="Exception"></exception>
 	public UserID? CreateNewUser(NewUserDTO newUser)
 	{
 		UserID userID = new()
 		{
 			Username = newUser.Username,
 			Displayname = newUser.Displayname,
-			Password = passwordHasher.HashPassword(UserLoginDTO.nullUser, newUser.Password)
+			Password = passwordHasher.HashPassword(nullUser, newUser.Password)
 		};
 		try
 		{
-			usernameTraffic.WaitOne();
+			usernameTraffic.Wait();
 
 			var existingUsername = database.Users
 				.Where(x => x.Username == newUser.Username && !x.IsDeleted)
@@ -145,7 +116,7 @@ public class UserService(SQLiteContext database)
 		}
 		finally
 		{
-			usernameTraffic.ReleaseMutex();
+			usernameTraffic.Release();
 		}
 
 		userID.DisplaynameHistory.Add(new()
@@ -155,53 +126,14 @@ public class UserService(SQLiteContext database)
 		});
 		userID.UserRoleHistory.Add(new()
 		{
-			UserRole = UserRoleDTO.User,
+			UserRole = UserRole.User,
 			CreationDate = userID.CreationDate
 		});
 		database.SaveChanges();
 		return userID;
 	}
 
+	public static readonly UserLoginDTO nullUser = new(Username: "", Password: "");
 	private static readonly PasswordHasher<UserLoginDTO> passwordHasher = new();
-	public static Mutex usernameTraffic = new();
-}
-
-public class UserLoginDTO
-{
-	[Length(2, 30)]
-	public required string Username { get; set; }
-	[Length(5, 90)]
-	public required string Password { get; set; }
-	public static readonly UserLoginDTO nullUser = new() { Username = "", Password = "" };
-}
-
-
-public class NewUserDTO
-{
-	[Length(2, 30)]
-	public required string Username { get; set; }
-	[Length(2, 30)]
-	public required string Displayname { get; set; }
-	[Length(5, 90)]
-	public required string Password { get; set; }
-}
-
-public class PasswordHasherException : Exception
-{
-	public PasswordHasherException() : base()
-	{
-	}
-	public PasswordHasherException(string? message) : base(message)
-	{
-	}
-	public PasswordHasherException(string? message, Exception innerException) : base(message, innerException)
-	{
-	}
-}
-
-public class UserLoginResponse
-{
-	public required long UserID;
-	public required string Password;
-	public required UserRoleDTO UserRole;
+	public static SemaphoreSlim usernameTraffic = new(1, 1);
 }

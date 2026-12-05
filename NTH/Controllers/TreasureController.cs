@@ -62,5 +62,5 @@ public class TreasureCookieAssetController : ControllerBase
 			return PhysicalFile(potentialFile, $"video/{ext}", true);
 		return PhysicalFile(potentialFile, "application/octet-stream", $"{FileID}.{ext}");
 	}
-	public static string TreasurePath = null!;
+	public static string TreasurePath { get; set; } = null!;
 }
