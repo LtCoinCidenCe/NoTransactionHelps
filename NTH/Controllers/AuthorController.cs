@@ -21,16 +21,13 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 	[HttpGet]
 	public IActionResult GetAllAuthors()
 	{
-		// this is a lazy trick to avoid jsonignore
-		return Ok(database.Authors.AsNoTracking().Select(author => new
-		{
-			author,
-			Contact = database.WorkContacts.OrderByDescending(x => x.ID).FirstOrDefault(x => x.AuthorID == author.ID)
-		}));
+		var authors = database.Authors.AsNoTracking().Include(x => x.Contact).ToList();
+		var iter = authors.Select(AuthorDTOExtensions.AuthorIDtoAuthorWithContact);
+		return Ok(iter);
 	}
 
 	/// <summary>
-	/// Register a new author. Name should be unique but too lazy to check with mutex.
+	/// Register a new author. Name "should" be unique.
 	/// </summary>
 	/// <returns></returns>
 	[HttpPost]
@@ -224,70 +221,4 @@ public class AuthorCookieAssetController : ControllerBase
 		get;
 		set;
 	} = null!;
-}
-
-
-
-public class AuthorizationChangeDTO
-{
-	public required bool AuthorizedPerVideo { get; set; }
-	public required bool AllVideoAuthorized { get; set; }
-}
-
-/// <summary>
-/// For minimal requirement, write only Name
-/// </summary>
-public class NewAuthorDTO
-{
-	[MaxLength(30)]
-	public required string Name { get; set; }
-	[MaxLength(200)]
-	public string YoutubeHomePage { get; set; } = string.Empty;
-	public long NiconicoHomePage { get; set; }
-	[MaxLength(200)]
-	public string BilibiliHomePage { get; set; } = string.Empty;
-	[MaxLength(200)]
-	public string TwitterHomePage { get; set; } = string.Empty;
-	public bool AuthorizedPerVideo { get; set; } = false;
-	public bool AllVideoAuthorized { get; set; } = false;
-	[MaxLength(800)]
-	public string TensaiRequirement { get; set; } = string.Empty;
-}
-
-public static class NewAuthorDTOExtension
-{
-	/// <summary>
-	/// be aware this returned object contains AdditionalRequirementsHistory and AuthorizationChangeHistory
-	/// </summary>
-	/// <returns></returns>
-	public static AuthorID ToDBModel(this NewAuthorDTO newAuthorDTO)
-	{
-		var datetime = DateTimeOffset.UtcNow;
-		var newAuthor = new AuthorID()
-		{
-			Name = newAuthorDTO.Name,
-			YoutubeHomePage = newAuthorDTO.YoutubeHomePage,
-			NiconicoID = newAuthorDTO.NiconicoHomePage,
-			BilibiliHomePage = newAuthorDTO.BilibiliHomePage,
-			TwitterHomePage = newAuthorDTO.TwitterHomePage,
-			AuthorizedPerVideo = newAuthorDTO.AuthorizedPerVideo,
-			AllVideoAuthorized = newAuthorDTO.AllVideoAuthorized,
-			AuthorizationChangeDate = datetime,
-			AdditionalRequirements = newAuthorDTO.TensaiRequirement,
-			AdditionalRequirementsChangeDate = datetime,
-			CreationDate = datetime
-		};
-		newAuthor.AdditionalRequirementsHistory.Add(new()
-		{
-			CreationDate = datetime,
-			TensaiRequirements = newAuthorDTO.TensaiRequirement
-		});
-		newAuthor.AuthorizationChangeHistory.Add(new()
-		{
-			AuthorizedPerVideo = newAuthorDTO.AuthorizedPerVideo,
-			AllVideoAuthorized = newAuthorDTO.AllVideoAuthorized,
-			CreationDate = datetime
-		});
-		return newAuthor;
-	}
 }

@@ -232,21 +232,21 @@ public class DebugController : ControllerBase
 		var businessRoleResult = userController.SetUserRole(cache, businessman.ID, UserRole.Translator | UserRole.Scriptor);
 
 		List<NewAuthorDTO> moreAuthors = [
-			new NewAuthorDTO() { Name = "kflat", TwitterHomePage = "https://x.com/kflat_aasa" },
-			new NewAuthorDTO() { Name = "cyderl", },
-			new NewAuthorDTO() { Name = "harujiko", },
-			new NewAuthorDTO() { Name = "suyako", AllVideoAuthorized = true },
-			new NewAuthorDTO() { Name = "awawa", AuthorizedPerVideo = true, TensaiRequirement = "提供作者主页链接" },
-			new NewAuthorDTO() { Name = "tatin", },
-			new NewAuthorDTO() { Name = "しろめで", },
-			new NewAuthorDTO() { Name = "descend", },
-			new NewAuthorDTO() { Name = "ねねこ", },
-			new NewAuthorDTO() { Name = "w-mine", },
-			new NewAuthorDTO() { Name = "saphire", AuthorizedPerVideo = true, TensaiRequirement = "提供作者主页链接" },
-			new NewAuthorDTO() { Name = "NpU", },
-			new NewAuthorDTO() { Name = "KLM", AllVideoAuthorized = true },
-			new NewAuthorDTO() { Name = "ANA", AuthorizedPerVideo = true, TensaiRequirement = "提供作者主页链接" },
-			new NewAuthorDTO() { Name = "JAL", },
+			new(Name: "kflat", TwitterHomePage: "https://x.com/kflat_aasa"),
+			new(Name: "cyderl"),
+			new(Name: "harujiko"),
+			new(Name: "suyako", AllVideoAuthorized: true),
+			new(Name: "awawa", AuthorizedPerVideo: true, TensaiRequirement: "提供作者主页链接"),
+			new(Name: "tatin"),
+			new(Name: "しろめで"),
+			new(Name: "descend"),
+			new(Name: "ねねこ"),
+			new(Name: "w-mine"),
+			new(Name: "saphire", AuthorizedPerVideo: true, TensaiRequirement: "提供作者主页链接"),
+			new(Name: "NpU"),
+			new(Name: "KLM", AllVideoAuthorized: true),
+			new(Name: "ANA", AuthorizedPerVideo: true, TensaiRequirement: "提供作者主页链接"),
+			new(Name: "JAL")
 		];
 		moreAuthors.Select(authorController.CreateNewAuthor);
 
