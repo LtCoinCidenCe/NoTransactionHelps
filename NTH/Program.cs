@@ -146,12 +146,13 @@ public class Program
 
 		var configuration = app.Services.GetService<IConfiguration>() ?? throw new NTHException("Why IConfiguration is null???");
 		var nthDataPath = configuration.GetValue<string>("NTHDataPath") ?? throw new NTHException("You need to provide a valid NTHDataPath in appsettings.json");
-		YtdlpInstanceService.dlpPath = Path.Join(nthDataPath, "dlpWorkTable");
-		YtdlpInstanceService.dlpOldPath = Path.Join(nthDataPath, "dlpOld");
-		UserCookieAssetController.UserIconPath = Path.Join(nthDataPath, "Icon", "User");
-		AuthorCookieAssetController.AuthorIconPath = Path.Join(nthDataPath, "Icon", "Author");
-		VideoCookieAssetController.VideoIconPath = Path.Join(nthDataPath, "Icon", "Video");
-		TreasureCookieAssetController.TreasurePath = Path.Join(nthDataPath, "Treasure");
+
+		YtdlpInstanceService.dlpPath = Path.GetFullPath(Path.Join(nthDataPath, "dlpWorkTable"));
+		YtdlpInstanceService.dlpOldPath = Path.GetFullPath(Path.Join(nthDataPath, "dlpOld"));
+		UserCookieAssetController.UserIconPath = Path.GetFullPath(Path.Join(nthDataPath, "Icon", "User"));
+		AuthorCookieAssetController.AuthorIconPath = Path.GetFullPath(Path.Join(nthDataPath, "Icon", "Author"));
+		VideoCookieAssetController.VideoIconPath = Path.GetFullPath(Path.Join(nthDataPath, "Icon", "Video"));
+		TreasureCookieAssetController.TreasurePath = Path.GetFullPath(Path.Join(nthDataPath, "Treasure"));
 		Directory.CreateDirectory(YtdlpInstanceService.dlpPath);
 		Directory.CreateDirectory(YtdlpInstanceService.dlpOldPath);
 		Directory.CreateDirectory(UserCookieAssetController.UserIconPath);

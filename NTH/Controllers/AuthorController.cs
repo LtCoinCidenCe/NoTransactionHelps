@@ -212,12 +212,18 @@ public class AuthorCookieAssetController : ControllerBase
 		{
 			var potentialFile = Path.Join(AuthorIconPath, IconID.ToString() + '.' + ext);
 			if (System.IO.File.Exists(potentialFile))
-				return File(potentialFile, "image/" + ext);
+#pragma warning disable CA2000 // Dispose objects before losing scope
+				return File(System.IO.File.Open(potentialFile, FileMode.Open, FileAccess.Read, FileShare.Read), "image/" + ext);
+#pragma warning restore CA2000 // Dispose objects before losing scope
 		}
 		return NotFound();
 	}
 
-	public static string AuthorIconPath = null!;
+	public static string AuthorIconPath
+	{
+		get;
+		set;
+	} = null!;
 }
 
 

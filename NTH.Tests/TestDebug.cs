@@ -47,7 +47,7 @@ public sealed class TestDebug
 		var response = await client.DeleteAsync($"api/Debug/{nameof(DebugController.InitializeDatabase)}");
 		response.EnsureSuccessStatusCode();
 
-		var bossCall = await client.PostAsJsonAsync("api/Login", new UserLoginDTO { Username = "Genesis", Password = "apetonxin9320" });
+		var bossCall = await client.PostAsJsonAsync("api/Login", new UserLoginDTO(Username: "Genesis", Password: "apetonxin9320"));
 		bossCall.EnsureSuccessStatusCode();
 		bossJWT = await bossCall.Content.ReadAsStringAsync();
 	}
@@ -103,7 +103,7 @@ public sealed class TestDebug
 			92143777, // an author Hetzer
 		];
 
-		var jwtcall = await client.PostAsJsonAsync("api/Login", new UserLoginDTO { Username = "string", Password = "string" });
+		var jwtcall = await client.PostAsJsonAsync("api/Login", new UserLoginDTO(Username: "string", Password: "string"));
 		jwtcall.EnsureSuccessStatusCode();
 		var jwt = await jwtcall.Content.ReadAsStringAsync();
 
@@ -136,7 +136,7 @@ public sealed class TestDebug
 	[TestMethod]
 	public async Task UserInvitationSystemTest()
 	{
-		var jwtcall = await client.PostAsJsonAsync("api/Login", new UserLoginDTO { Username = "star", Password = "texas" });
+		var jwtcall = await client.PostAsJsonAsync("api/Login", new UserLoginDTO(Username: "star", Password: "texas"));
 		jwtcall.EnsureSuccessStatusCode();
 		var jwt = await jwtcall.Content.ReadAsStringAsync();
 
@@ -165,17 +165,7 @@ public sealed class TestDebug
 
 		request = new HttpRequestMessage(HttpMethod.Post, "api/Login/InvitedAccountCreation");
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
-		var dto = new AccountCreationDTO()
-		{
-			ID = ID,
-			Token = token,
-			NewUser = new NewUserDTO()
-			{
-				Username = "TGU",
-				Displayname = "Test generated user",
-				Password = "testerPassword"
-			}
-		};
+		var dto = new AccountCreationDTO(ID: ID, Token: token, NewUser: new NewUserDTO("TGU", "Test generated user", "testerPassword"));
 		request.Content = JsonContent.Create(dto);
 		response = await client.SendAsync(request);
 		response.EnsureSuccessStatusCode();
