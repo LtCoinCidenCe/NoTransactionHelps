@@ -9,6 +9,8 @@ env:
 
 jobs:
   Building:
+    env:
+      SIXLABORS_LICENSE_KEY: ${{ secrets.SIXLABORS_LICENSE_KEY }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

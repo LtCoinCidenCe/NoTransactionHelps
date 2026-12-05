@@ -7,13 +7,14 @@
     <UserSecretsId>17e49f14-2fca-4ab1-93ea-9ded49bc5f63</UserSecretsId>
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <PackageId>NTHServer</PackageId>
-    <Version>0.0.2</Version>
+    <Version>0.0.3</Version>
     <FileVersion>$(Version)</FileVersion>
     <AssemblyVersion>$(Version)</AssemblyVersion>
     <Authors>CoinCidenCe</Authors>
     <Company>VoiceroidBa</Company>
     <Product></Product>
     <Description>The application for VoiceroidBa</Description>
+    <SixLaborsLicenseKey>$(SIXLABORS_LICENSE_KEY)</SixLaborsLicenseKey>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,7 +26,7 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
 
     <!-- https://sixlabors.com/posts/licence-enforcement-changes/ -->
-    <PackageReference Include="SixLabors.ImageSharp" Version="4.1.2" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="4.1.4" />
 
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
   </ItemGroup>
