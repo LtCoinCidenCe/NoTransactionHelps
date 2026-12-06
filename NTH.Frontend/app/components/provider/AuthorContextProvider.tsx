@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { AuthorIDDTOZod, type AuthorBasic } from "~/types";
+import { AuthorBasicZod, type AuthorBasic } from "~/types";
 import ErrorContext from "./ErrorContext";
 import JWTContext from "./JWTContext";
 import AuthorContext from "./AuthorContext";
@@ -24,9 +24,8 @@ const AuthorContextProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
       try {
         const authors = allAuthors.map(author => {
-          const dto = AuthorIDDTOZod.parse(author);
-          dto.author.contact = dto.contact?.userID
-          return dto.author;
+          const dto = AuthorBasicZod.parse(author);
+          return dto;
         });
         setAuthors(authors);
       } catch (error) {

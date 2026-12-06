@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,6 @@ using NTH.Middlewares;
 using NTH.Models.Video;
 using NTH.Utilities;
 using SixLabors.ImageSharp;
-using System.ComponentModel.DataAnnotations;
 
 namespace NTH.Controllers;
 

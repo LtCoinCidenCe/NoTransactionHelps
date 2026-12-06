@@ -22,14 +22,14 @@ public class LiaoTianController([FromServices] SQLiteContext database,
 	[FromServices] RequestingUser requestingUser) : ControllerBase
 {
 	[HttpPost, Route("ShuoHua"), NewMessageFilter]
-	public async Task<IActionResult> NewMessage(NewMessageDTO newMessage)
+	public async Task<string> NewMessage(NewMessageDTO newMessage)
 	{
 		var newDBmessage = new Message { UserID = requestingUser.UserID, Words = newMessage.Words };
 		await database.LiaoTianJiLu.AddAsync(newDBmessage);
 		await database.SaveChangesAsync();
 
 		await liaotianHub.Clients.All.SendAsync("newest", newDBmessage);
-		return Ok("OK");
+		return "OK";
 	}
 
 	[HttpGet, Route("History")]

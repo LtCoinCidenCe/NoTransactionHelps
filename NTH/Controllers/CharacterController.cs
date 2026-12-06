@@ -38,7 +38,7 @@ public class CharacterController(SQLiteContext database) : ControllerBase
 		try { database.SaveChanges(); }
 		catch (DbUpdateException ex) when (ex.InnerException is not null && ex.InnerException.Message.StartsWith("23505"))
 		{ return BadRequest("Character already exists."); }
-		return CreatedAtAction(nameof(CreateCharacter), newCharacter);
+		return Ok(newCharacter);
 	}
 
 	[HttpPut]

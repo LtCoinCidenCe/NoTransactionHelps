@@ -9,6 +9,7 @@ using NTH.Models.Work;
 using NTH.Services;
 using SixLabors.ImageSharp;
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 
 namespace NTH.Controllers;
 
@@ -19,11 +20,10 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 : ControllerBase
 {
 	[HttpGet]
-	public IActionResult GetAllAuthors()
+	public IEnumerable<AuthorWithContact> GetAllAuthors()
 	{
 		var authors = database.Authors.AsNoTracking().Include(x => x.Contact).ToList();
-		var iter = authors.Select(AuthorDTOExtensions.AuthorIDtoAuthorWithContact);
-		return Ok(iter);
+		return authors.Select(AuthorDTOExtensions.AuthorIDtoAuthorWithContact);
 	}
 
 	/// <summary>
@@ -31,7 +31,8 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 	/// </summary>
 	/// <returns></returns>
 	[HttpPost]
-	public ActionResult<AuthorID> CreateNewAuthor(NewAuthorDTO newAuthorDTO)
+	[ProducesResponseType<AuthorID>((int)HttpStatusCode.OK)]
+	public IActionResult CreateNewAuthor(NewAuthorDTO newAuthorDTO)
 	{
 		bool existing = database.Authors.AsNoTracking().Any(x => x.Name == newAuthorDTO.Name);
 		if (existing)
@@ -40,11 +41,12 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 		author.ByUserAudit = requestingUser.UserID;
 		database.Authors.Add(author);
 		database.SaveChanges();
-		return CreatedAtAction(nameof(CreateNewAuthor), author);
+		return Ok(author);
 	}
 
 	[HttpPut]
 	[Route("{authorID}/Requirements")]
+	[ProducesResponseType<AdditionalRequirementsHistory>((int)HttpStatusCode.OK)]
 	public ActionResult<AdditionalRequirementsHistory> SetAuthorRequirements(long authorID, [FromBody, MaxLength(800)] string requirements)
 	{
 		// avoid fetching the author row with its big Icon
@@ -71,6 +73,7 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPut]
 	[Route("{authorID}/Authorization")]
+	[ProducesResponseType<AuthorizationChangeHistory>((int)HttpStatusCode.OK)]
 	public ActionResult<AuthorizationChangeHistory> SetAuthorization(long authorID, [FromBody] AuthorizationChangeDTO newAuth)
 	{
 		// avoid fetching the author row with its big Icon
@@ -99,7 +102,8 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPut]
 	[Route("{authorID}/Contact")]
-	public ActionResult<WorkContact> SetContact(long authorID, [FromBody] long userID)
+	[ProducesResponseType<WorkContact>((int)HttpStatusCode.OK)]
+	public IActionResult SetContact(long authorID, [FromBody] long userID)
 	{
 		var atr = database.Authors
 			.AsNoTracking()
@@ -128,6 +132,7 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPut]
 	[Route("{ID}/Icon")]
+	[ProducesResponseType<Guid>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> SetAuthorIcon([FromRoute] long ID, IFormFile icon)
 	{
 		if (icon.Length < 5 || icon.Length > AuthorIconHistory.MAX_ICON_SIZE)
@@ -175,6 +180,7 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPost]
 	[Route("dlp")]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> YTDLPOnAuthor([FromServices] YtdlpInstanceService ytdlpInstanceService, [FromBody] int authorNicoID)
 	{
 		await ytdlpInstanceService.EnqueueTaskAsync(new YtdlpTask()
@@ -216,9 +222,5 @@ public class AuthorCookieAssetController : ControllerBase
 		return NotFound();
 	}
 
-	public static string AuthorIconPath
-	{
-		get;
-		set;
-	} = null!;
+	public static string AuthorIconPath { get; set; } = null!;
 }

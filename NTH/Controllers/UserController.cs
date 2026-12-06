@@ -51,7 +51,7 @@ public class UserController(ILogger<UserController> logger,
 	}
 
 	[HttpPost]
-	[ProducesResponseType<NonSensitiveUserDTO>((int)HttpStatusCode.Created)]
+	[ProducesResponseType<NonSensitiveUserDTO>((int)HttpStatusCode.OK)]
 	public IActionResult CreateNewUser([FromBody] NewUserDTO newUser)
 	{
 		if (requestingUser.UserID != 0)
@@ -59,7 +59,7 @@ public class UserController(ILogger<UserController> logger,
 		UserID? newUserID = userService.CreateNewUser(newUser);
 		if (newUserID is null)
 			return BadRequest();
-		return CreatedAtAction(nameof(CreateNewUser), NonSensitiveUserDTO.FromDBModel(newUserID));
+		return Ok(NonSensitiveUserDTO.FromDBModel(newUserID));
 	}
 
 	[HttpPut]

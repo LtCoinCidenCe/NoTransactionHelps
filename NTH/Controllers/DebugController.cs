@@ -108,7 +108,7 @@ public class DebugController : ControllerBase
 		bool goodValidated = Validator.TryValidateObject(userDude, new ValidationContext(userDude), validationResults, true);
 		if (!goodValidated)
 			throw new NTHException("Debug hardcoded users validation failed.");
-		var newUserResult = (userController.CreateNewUser(userDude) as CreatedAtActionResult) ?? throw new NTHException("Debug hardcoded users creation failed");
+		var newUserResult = (userController.CreateNewUser(userDude) as OkObjectResult) ?? throw new NTHException("Debug hardcoded users creation failed");
 		if (newUserResult.Value is not NonSensitiveUserDTO newUserReturned)
 			throw new NTHException("Debug hardcoded users return failed");
 		return newUserReturned;
@@ -141,7 +141,7 @@ public class DebugController : ControllerBase
 			throw new NTHException("pigtail generation failure. First User Validation.");
 
 		// generic ActionResult<T>.Value fools people
-		var newUserResult = (userController.CreateNewUser(newUser) as CreatedAtActionResult) ?? throw new NTHException("pigtail generation failure, First user creation");
+		var newUserResult = (userController.CreateNewUser(newUser) as OkObjectResult) ?? throw new NTHException("pigtail generation failure, First user creation");
 		if (newUserResult.Value is not NonSensitiveUserDTO newUserReturned)
 			throw new NTHException("pigtail generation failure, First user return");
 		userController.SetUserRole(cache, newUserReturned.ID, UserRole.God);
