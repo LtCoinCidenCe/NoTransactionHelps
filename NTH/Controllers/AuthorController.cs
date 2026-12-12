@@ -9,6 +9,7 @@ using NTH.Models.Work;
 using NTH.Services;
 using SixLabors.ImageSharp;
 using System.ComponentModel.DataAnnotations;
+using System.Net;
 
 namespace NTH.Controllers;
 
@@ -19,22 +20,19 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 : ControllerBase
 {
 	[HttpGet]
-	public IActionResult GetAllAuthors()
+	public IEnumerable<AuthorWithContact> GetAllAuthors()
 	{
-		// this is a lazy trick to avoid jsonignore
-		return Ok(database.Authors.AsNoTracking().Select(author => new
-		{
-			author,
-			Contact = database.WorkContacts.OrderByDescending(x => x.ID).FirstOrDefault(x => x.AuthorID == author.ID)
-		}));
+		var authors = database.Authors.AsNoTracking().Include(x => x.Contact).ToList();
+		return authors.Select(AuthorDTOExtensions.AuthorIDtoAuthorWithContact);
 	}
 
 	/// <summary>
-	/// Register a new author. Name should be unique but too lazy to check with mutex.
+	/// Register a new author. Name "should" be unique.
 	/// </summary>
 	/// <returns></returns>
 	[HttpPost]
-	public ActionResult<AuthorID> CreateNewAuthor(NewAuthorDTO newAuthorDTO)
+	[ProducesResponseType<AuthorID>((int)HttpStatusCode.OK)]
+	public IActionResult CreateNewAuthor(NewAuthorDTO newAuthorDTO)
 	{
 		bool existing = database.Authors.AsNoTracking().Any(x => x.Name == newAuthorDTO.Name);
 		if (existing)
@@ -43,11 +41,12 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 		author.ByUserAudit = requestingUser.UserID;
 		database.Authors.Add(author);
 		database.SaveChanges();
-		return CreatedAtAction(nameof(CreateNewAuthor), author);
+		return Ok(author);
 	}
 
 	[HttpPut]
 	[Route("{authorID}/Requirements")]
+	[ProducesResponseType<AdditionalRequirementsHistory>((int)HttpStatusCode.OK)]
 	public ActionResult<AdditionalRequirementsHistory> SetAuthorRequirements(long authorID, [FromBody, MaxLength(800)] string requirements)
 	{
 		// avoid fetching the author row with its big Icon
@@ -74,6 +73,7 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPut]
 	[Route("{authorID}/Authorization")]
+	[ProducesResponseType<AuthorizationChangeHistory>((int)HttpStatusCode.OK)]
 	public ActionResult<AuthorizationChangeHistory> SetAuthorization(long authorID, [FromBody] AuthorizationChangeDTO newAuth)
 	{
 		// avoid fetching the author row with its big Icon
@@ -102,7 +102,8 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPut]
 	[Route("{authorID}/Contact")]
-	public ActionResult<WorkContact> SetContact(long authorID, [FromBody] long userID)
+	[ProducesResponseType<WorkContact>((int)HttpStatusCode.OK)]
+	public IActionResult SetContact(long authorID, [FromBody] long userID)
 	{
 		var atr = database.Authors
 			.AsNoTracking()
@@ -131,6 +132,7 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPut]
 	[Route("{ID}/Icon")]
+	[ProducesResponseType<Guid>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> SetAuthorIcon([FromRoute] long ID, IFormFile icon)
 	{
 		if (icon.Length < 5 || icon.Length > AuthorIconHistory.MAX_ICON_SIZE)
@@ -178,6 +180,7 @@ public class AuthorController(ILogger<AuthorController> logger, SQLiteContext da
 
 	[HttpPost]
 	[Route("dlp")]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> YTDLPOnAuthor([FromServices] YtdlpInstanceService ytdlpInstanceService, [FromBody] int authorNicoID)
 	{
 		await ytdlpInstanceService.EnqueueTaskAsync(new YtdlpTask()
@@ -212,76 +215,12 @@ public class AuthorCookieAssetController : ControllerBase
 		{
 			var potentialFile = Path.Join(AuthorIconPath, IconID.ToString() + '.' + ext);
 			if (System.IO.File.Exists(potentialFile))
-				return File(potentialFile, "image/" + ext);
+#pragma warning disable CA2000 // Dispose objects before losing scope
+				return File(System.IO.File.Open(potentialFile, FileMode.Open, FileAccess.Read, FileShare.Read), "image/" + ext);
+#pragma warning restore CA2000 // Dispose objects before losing scope
 		}
 		return NotFound();
 	}
 
-	public static string AuthorIconPath = null!;
-}
-
-
-
-public class AuthorizationChangeDTO
-{
-	public required bool AuthorizedPerVideo { get; set; }
-	public required bool AllVideoAuthorized { get; set; }
-}
-
-/// <summary>
-/// For minimal requirement, write only Name
-/// </summary>
-public class NewAuthorDTO
-{
-	[MaxLength(30)]
-	public required string Name { get; set; }
-	[MaxLength(200)]
-	public string YoutubeHomePage { get; set; } = string.Empty;
-	public long NiconicoHomePage { get; set; }
-	[MaxLength(200)]
-	public string BilibiliHomePage { get; set; } = string.Empty;
-	[MaxLength(200)]
-	public string TwitterHomePage { get; set; } = string.Empty;
-	public bool AuthorizedPerVideo { get; set; } = false;
-	public bool AllVideoAuthorized { get; set; } = false;
-	[MaxLength(800)]
-	public string TensaiRequirement { get; set; } = string.Empty;
-}
-
-public static class NewAuthorDTOExtension
-{
-	/// <summary>
-	/// be aware this returned object contains AdditionalRequirementsHistory and AuthorizationChangeHistory
-	/// </summary>
-	/// <returns></returns>
-	public static AuthorID ToDBModel(this NewAuthorDTO newAuthorDTO)
-	{
-		var datetime = DateTimeOffset.UtcNow;
-		var newAuthor = new AuthorID()
-		{
-			Name = newAuthorDTO.Name,
-			YoutubeHomePage = newAuthorDTO.YoutubeHomePage,
-			NiconicoID = newAuthorDTO.NiconicoHomePage,
-			BilibiliHomePage = newAuthorDTO.BilibiliHomePage,
-			TwitterHomePage = newAuthorDTO.TwitterHomePage,
-			AuthorizedPerVideo = newAuthorDTO.AuthorizedPerVideo,
-			AllVideoAuthorized = newAuthorDTO.AllVideoAuthorized,
-			AuthorizationChangeDate = datetime,
-			AdditionalRequirements = newAuthorDTO.TensaiRequirement,
-			AdditionalRequirementsChangeDate = datetime,
-			CreationDate = datetime
-		};
-		newAuthor.AdditionalRequirementsHistory.Add(new()
-		{
-			CreationDate = datetime,
-			TensaiRequirements = newAuthorDTO.TensaiRequirement
-		});
-		newAuthor.AuthorizationChangeHistory.Add(new()
-		{
-			AuthorizedPerVideo = newAuthorDTO.AuthorizedPerVideo,
-			AllVideoAuthorized = newAuthorDTO.AllVideoAuthorized,
-			CreationDate = datetime
-		});
-		return newAuthor;
-	}
+	public static string AuthorIconPath { get; set; } = null!;
 }

@@ -29,7 +29,7 @@ const UserContextProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
         const fruit = parsedUsers.map(x => x.data);
-        const current = fruit.find(x => x.id === Number.parseInt(userIdentifier.substring(2)));
+        const current = fruit.find(x => x.id === Number.parseInt(userIdentifier));
         if (!current) {
           errorContext("数据读取失败，请刷新。current user failed");
           return;
@@ -44,7 +44,7 @@ const UserContextProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return;
   }, []); // useEffect
 
-  const currentUser = users.find(x => x.id === Number.parseInt(userIdentifier.substring(2))) ?? User0;
+  const currentUser = users.find(x => x.id === Number.parseInt(userIdentifier)) ?? User0;
   const usersMap = new Map(users.map(x => [x.id, x]));
   const updateCurrentUser = (newUser: UserBasic) => {
     setUsers(prev => prev.map(x => x.id === newUser.id ? newUser : x));

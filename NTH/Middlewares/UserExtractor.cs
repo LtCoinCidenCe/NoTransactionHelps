@@ -10,7 +10,7 @@ public class UserExtractor(RequestDelegate next)
 	{
 		string? identity = context.User.FindFirstValue("aud");
 		long.TryParse(identity, out data.UserID);
-		if (cache.TryGetValue<UserRoleDTO>($"UserRole{data.UserID}", out var role))
+		if (cache.TryGetValue<UserRole>($"UserRole{data.UserID}", out var role))
 		{
 			data.UserRole = role;
 		}
@@ -19,9 +19,9 @@ public class UserExtractor(RequestDelegate next)
 		if (int.TryParse(roleStr, out var roleInt))
 		{
 			if (roleInt == 0x7f_ff_ff_ff)
-				data.UserRole = UserRoleDTO.God;
-			else if (roleInt < 2 * (int)UserRoleDTO.SystemAdministrator && roleInt >= 0)
-				data.UserRole = (UserRoleDTO)roleInt;
+				data.UserRole = UserRole.God;
+			else if (roleInt < 2 * (int)UserRole.SystemAdministrator && roleInt >= 0)
+				data.UserRole = (UserRole)roleInt;
 			// anything else would be illegal
 		}
 
@@ -32,5 +32,5 @@ public class UserExtractor(RequestDelegate next)
 public class RequestingUser
 {
 	public long UserID;
-	public UserRoleDTO UserRole;
+	public UserRole UserRole;
 }

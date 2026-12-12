@@ -9,7 +9,7 @@ using NTH.Utilities;
 using SixLabors.ImageSharp;
 using System.Text.Json;
 
-namespace NTH.Controllers;
+namespace NTH.Controllers.DebugOnly;
 
 [ApiController]
 [Route("api/[controller]")]
@@ -21,7 +21,7 @@ public class Debug2Controller(SQLiteContext database) : ControllerBase
 	[Route("httpAuth")]
 	public async Task<IActionResult> HttpGo()
 	{
-		var asyncCall = await httpClient.PostAsJsonAsync($"{Request.Scheme}://{Request.Host}/api/Login", new UserLoginDTO() { Username = "star", Password = "texas" });
+		var asyncCall = await httpClient.PostAsJsonAsync($"{Request.Scheme}://{Request.Host}/api/Login", new UserLoginDTO("star", "texas"));
 		var jwt = await asyncCall.Content.ReadAsStringAsync();
 		if (string.IsNullOrEmpty(jwt))
 			throw new NTHException("httpAuth jwt is not received");

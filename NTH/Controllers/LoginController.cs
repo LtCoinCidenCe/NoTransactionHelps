@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -25,18 +26,16 @@ namespace NTH.Controllers;
 public class LoginController(ILogger<LoginController> logger, SQLiteContext database, UserService userService) : ControllerBase
 {
 	[HttpPost]
-	public async Task<ActionResult<string>> Login(UserLoginDTO userLoginDTO)
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
+	public async Task<IActionResult> Login(UserLoginDTO userLoginDTO)
 	{
-		var user = userService.Login(userLoginDTO);
-		if (user is null)
-			return BadRequest();
-		var passwordResult = passwordHasher.VerifyHashedPassword(userLoginDTO, user.Password, userLoginDTO.Password);
-		if (passwordResult == PasswordVerificationResult.Failed)
+		var loginResult = userService.Login(userLoginDTO);
+		if (loginResult.Result == PasswordVerificationResult.Failed)
 			return BadRequest();
 		var jwt = new JwtSecurityToken(
 			JwtHelper.ISSUER,
-			user.UserID.ToString(),
-			[new Claim("role", $"{(int)user.UserRole}")],
+			loginResult.ID.ToString(),
+			[new Claim("role", $"{(int)loginResult.Role}")],
 			notBefore: null,
 			expires: DateTime.Now + TimeSpan.FromMinutes(15),
 			new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtHelper.SECRET)),
@@ -46,8 +45,8 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 		// for cookie
 		var claims = new List<Claim>
 		{
-			new Claim("aud", user.UserID.ToString()),
-			new Claim(ClaimTypes.Role, $"{(int)user.UserRole}")
+			new Claim("aud", loginResult.ID.ToString()),
+			new Claim(ClaimTypes.Role, $"{(int)loginResult.Role}")
 		};
 		var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -56,6 +55,7 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 	}
 
 	[HttpPost, Route("InvitationLink"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> GenerateInvitationLink([FromServices] RequestingUser requestingUser)
 	{
 		var dateTimeOffset = DateTimeOffset.UtcNow;
@@ -103,6 +103,7 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 	}
 
 	[HttpGet, Route("InvitationTokenValidation")]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> InvitationTokenValidation
 		([FromQuery, Required] long ID, [FromQuery, Required, MinLength(14), MaxLength(300)] string token)
 	{
@@ -136,6 +137,7 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 	}
 
 	[HttpPost, Route("InvitedAccountCreation")]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> InvitedAccountCreation(AccountCreationDTO accountCreationDTO)
 	{
 		var result = await InvitationTokenValidation(accountCreationDTO.ID, accountCreationDTO.Token);
@@ -148,32 +150,15 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 	}
 
 	[HttpDelete, Route("salainen/shutdown"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public IActionResult ShutdownProgram([FromServices] RequestingUser requestingUser, [FromServices] YtdlpInstanceService ytdlpInstanceService)
 	{
-		// 因为SQLite需要优雅关机
-		if (requestingUser.UserID != 1) // 超级用户权力大，好的有用都给他
+		// Because when shutting down SQLite needs flushing
+		if (requestingUser.UserRole >= UserRole.SystemAdministrator)
 			return NotFound();
 		ytdlpInstanceService.ChannelClosing();
 		YtdlpInstanceService.TaskStation.Wait();
 		Program.app.StopAsync();
 		return Ok("OK");
 	}
-
-	private readonly PasswordHasher<UserLoginDTO> passwordHasher = new();
-}
-
-public class InvitationToken
-{
-	public long ByUserAudit { get; set; }
-	public DateTimeOffset CreationDate { get; set; }
-	public int ConfidentNumber { get; set; } = Random.Shared.Next();
-}
-
-public class AccountCreationDTO
-{
-	[Required]
-	public long ID { get; set; }
-	[Required, MinLength(14), MaxLength(300)]
-	public required string Token { get; set; }
-	public required NewUserDTO NewUser { get; set; }
 }

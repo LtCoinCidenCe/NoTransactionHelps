@@ -11,7 +11,7 @@ public class UserRoleSupplementary
     public required string UserRoleName { get; set; }
     public static List<UserRoleSupplementary> GetDefinitionList()
     {
-        UserRoleDTO[] urValues = Enum.GetValues<UserRoleDTO>();
+        UserRole[] urValues = Enum.GetValues<UserRole>();
         return urValues.Select(
             item => new UserRoleSupplementary
             {

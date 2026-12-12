@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 
 namespace NTH.Models.Author;
 
-[Index(nameof(Name), IsUnique = true)]
+[Index(nameof(Name))]
 public partial class AuthorID
 {
 	#region Author Itself

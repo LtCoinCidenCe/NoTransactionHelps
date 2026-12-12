@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,7 +8,6 @@ using NTH.Middlewares;
 using NTH.Models.Video;
 using NTH.Utilities;
 using SixLabors.ImageSharp;
-using System.ComponentModel.DataAnnotations;
 
 namespace NTH.Controllers;
 
@@ -195,12 +195,14 @@ public class VideoCookieAssetController : ControllerBase
 		{
 			var potentialFile = Path.Join(VideoIconPath, IconID.ToString() + '.' + ext);
 			if (System.IO.File.Exists(potentialFile))
-				return File(potentialFile, "image/" + ext);
+#pragma warning disable CA2000 // Dispose objects before losing scope
+				return File(System.IO.File.Open(potentialFile, FileMode.Open, FileAccess.Read, FileShare.Read), "image/" + ext);
+#pragma warning restore CA2000 // Dispose objects before losing scope
 		}
 		return NotFound();
 	}
 
-	public static string VideoIconPath = null!;
+	public static string VideoIconPath { get; set; } = null!;
 }
 
 

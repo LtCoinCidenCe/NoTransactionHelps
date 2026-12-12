@@ -9,21 +9,21 @@ namespace NTH.Controllers;
 public class PingController(SQLiteContext database) : ControllerBase
 {
 	[HttpGet]
-	public IActionResult Ping()
+	public string Ping()
 	{
-		return Ok("OK");
+		return "OK";
 	}
 
 	[HttpGet, Authorize]
 	[Route("Authorized")]
-	public IActionResult AuthorizedPing()
+	public string AuthorizedPing()
 	{
-		return Ok("OK");
+		return "OK";
 	}
 
 	[HttpGet]
 	[Route("Started")]
-	public IActionResult HealthCheck()
+	public string HealthCheck()
 	{
 		if (!InitialHealthCheckWindow.IsCompleted)
 		{
@@ -31,7 +31,7 @@ public class PingController(SQLiteContext database) : ControllerBase
 			database.SaveChanges();
 		}
 
-		return Ok("Healthy");
+		return "Healthy";
 	}
 
 	[HttpGet]

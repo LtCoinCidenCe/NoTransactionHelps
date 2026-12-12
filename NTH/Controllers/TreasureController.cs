@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -20,6 +21,7 @@ public class TreasureController(ILogger<TreasureController> logger,
 
 	[HttpPost]
 	[Route("File")]
+	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> UploadFile(IFormFile icon)
 	{
 		if (icon.Length < 5 || icon.Length > 1_000_000_000)
@@ -62,5 +64,5 @@ public class TreasureCookieAssetController : ControllerBase
 			return PhysicalFile(potentialFile, $"video/{ext}", true);
 		return PhysicalFile(potentialFile, "application/octet-stream", $"{FileID}.{ext}");
 	}
-	public static string TreasurePath = null!;
+	public static string TreasurePath { get; set; } = null!;
 }

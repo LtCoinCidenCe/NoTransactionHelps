@@ -4,7 +4,7 @@ using NTH.Models.Work;
 
 namespace NTH.Models.User;
 
-[Index(nameof(Username), IsUnique = true)]
+[Index(nameof(Username))]
 public partial class UserID
 {
 	public long ID { get; set; }
@@ -14,17 +14,8 @@ public partial class UserID
 	public required string Username { get; set; }
 
 	#region Profile Icon
-	/// <summary>
-	/// Since user icon can be too big (3MB)
-	/// An indirect query is required to reduce the load.
-	/// Don't even .Include this History as this could be painful
-	/// </summary>
-	public List<UserIconHistory> UserIconHistory { get; set; } = new();
-	/// <summary>
-	/// Since going to UserIconHistories can be painful.
-	/// Just store a value here to quickly find the UserIcon
-	/// </summary>
 	public Guid UserIconID { get; set; }
+	public List<UserIconHistory> UserIconHistory { get; set; } = new();
 	public DateTimeOffset IconChangeDate { get; set; } = DateTimeOffset.UtcNow;
 	#endregion Profile Icon
 
@@ -49,7 +40,7 @@ public partial class UserID
 	#endregion Password
 
 	#region User Roles
-	public UserRoleDTO UserRole { get; set; }
+	public UserRole UserRole { get; set; }
 	public List<UserRoleHistory> UserRoleHistory { get; set; } = new();
 	public DateTimeOffset UserRoleChangeDate { get; set; } = DateTimeOffset.UtcNow;
 	#endregion User Roles

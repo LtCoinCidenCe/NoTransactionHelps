@@ -1,6 +1,6 @@
 namespace NTH.Models.User;
 
-public enum UserRoleDTO
+public enum UserRole
 {
 	User = 0,
 	Wanderer = 0b0001,

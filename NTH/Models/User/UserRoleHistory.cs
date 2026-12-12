@@ -24,5 +24,5 @@ public partial class UserRoleHistory
 	public bool IsDeleted { get; set; } = false;
 	#endregion itsumono
 
-	public UserRoleDTO UserRole { get; set; }
+	public UserRole UserRole { get; set; }
 }

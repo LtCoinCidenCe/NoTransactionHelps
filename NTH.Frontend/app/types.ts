@@ -80,20 +80,13 @@ export const AuthorBasicZod = zod.object({
     additionalRequirements: zod.string(),
     additionalRequirementsChangeDate: zod.coerce.date(),
     creationDate: zod.coerce.date(),
-    contact: zod.number().optional()
+    contact: zod.number().nullable()
 });
 
 export type AuthorBasic = zod.infer<typeof AuthorBasicZod>;
 
 export const isAuthorBasic = (candidate: any): candidate is AuthorBasic =>
     AuthorBasicZod.safeParse(candidate).success;
-
-export const AuthorIDDTOZod = zod.object({
-    author: AuthorBasicZod,
-    contact: AuthorContactItemZod.nullable()
-});
-
-export type AuthorIDDTO = zod.infer<typeof AuthorIDDTOZod>;
 
 export const LiaoTianMessageZod = zod.object({
     id: zod.number(),
