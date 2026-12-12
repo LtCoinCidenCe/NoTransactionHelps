@@ -13,7 +13,7 @@ using NTH.Models.User;
 using NTH.Services;
 using NTH.Utilities;
 
-namespace NTH.Controllers;
+namespace NTH.Controllers.DebugOnly;
 
 [ApiController]
 [Route("api/Debug")]

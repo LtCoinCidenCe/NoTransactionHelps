@@ -1,9 +1,10 @@
-﻿#if DEBUG
+#if DEBUG
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NTH.Controllers;
+using NTH.Controllers.DebugOnly;
 using NTH.DBContext;
 using NTH.Services;
 using System;

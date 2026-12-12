@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using NTH.Controllers;
 using NTH.DBContext;
+using NTH.Libraries.LiaoTian;
 using NTH.Middlewares;
 using NTH.Services;
 using NTH.SignalRHubs;
@@ -109,6 +110,7 @@ public class Program
 		});
 		builder.Services.AddSignalR();
 		builder.Services.AddSingleton<YtdlpInstanceService>();
+		builder.Services.AddSingleton<LiaoTianPostOffice>();
 		builder.Services.AddMemoryCache(setup => setup.Name = "RoleExpiration");
 		//builder.Services.AddHangfire(config =>
 		//    config.UsePostgreSqlStorage(c =>

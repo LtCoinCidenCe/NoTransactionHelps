@@ -9,7 +9,7 @@ using NTH.Utilities;
 using SixLabors.ImageSharp;
 using System.Text.Json;
 
-namespace NTH.Controllers;
+namespace NTH.Controllers.DebugOnly;
 
 [ApiController]
 [Route("api/[controller]")]

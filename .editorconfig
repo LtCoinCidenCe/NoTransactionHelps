@@ -2,11 +2,12 @@
 root = true
 
 [*.cs]
+charset = utf-8
 indent_style = tab
 insert_final_newline = true
 
 # CS4014: Because this call is not awaited, execution of the current method continues before the call is completed
 dotnet_diagnostic.CS4014.severity = error
 
-# CA2000: Dispose objects before losing scope
+# CA2000: Dispose objects before losing scope (#pragma warning disable if you feel right)
 dotnet_diagnostic.CA2000.severity = error
