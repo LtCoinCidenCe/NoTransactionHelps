@@ -153,19 +153,12 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public IActionResult ShutdownProgram([FromServices] RequestingUser requestingUser, [FromServices] YtdlpInstanceService ytdlpInstanceService)
 	{
-		// 因为SQLite需要优雅关机
-		if (requestingUser.UserID != 1) // 超级用户权力大，好的有用都给他
+		// Because when shutting down SQLite needs flushing
+		if (requestingUser.UserRole >= UserRole.SystemAdministrator)
 			return NotFound();
 		ytdlpInstanceService.ChannelClosing();
 		YtdlpInstanceService.TaskStation.Wait();
 		Program.app.StopAsync();
 		return Ok("OK");
 	}
-}
-
-public class InvitationToken
-{
-	public long ByUserAudit { get; set; }
-	public DateTimeOffset CreationDate { get; set; }
-	public int ConfidentNumber { get; set; } = Random.Shared.Next();
 }

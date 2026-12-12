@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
 namespace NTH.Controllers;
 
@@ -9,4 +9,10 @@ public record AccountCreationDTO(long ID, [MinLength(14), MaxLength(300)] string
 #endregion Request
 
 #region Response
+public class InvitationToken
+{
+	public long ByUserAudit { get; set; }
+	public DateTimeOffset CreationDate { get; set; }
+	public int ConfidentNumber { get; set; } = Random.Shared.Next();
+}
 #endregion Response
