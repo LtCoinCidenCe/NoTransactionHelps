@@ -11,14 +11,18 @@ using SixLabors.ImageSharp;
 
 namespace NTH.Controllers;
 
-[ApiController]
-[Route("api/Video")]
+[ApiController, Authorize, Route("api/Video")]
 #pragma warning disable CS9113 // 参数未读。
 public class VideoController(ILogger<VideoController> logger, SQLiteContext database, [FromServices] RequestingUser requestingUser) : ControllerBase
 #pragma warning restore CS9113 // 参数未读。
 {
-	[HttpGet, Authorize]
-	[Route("AllAuthorizedVideo")]
+	[HttpGet("[action]")]
+	public async Task<IEnumerable<VideoID>> AllVideos()
+	{
+		return await database.Videos.OrderByDescending(x => x.ID).ToListAsync();
+	}
+
+	[HttpGet("AllAuthorizedVideo")]
 	public IActionResult GetAllAuthorizedVideo()
 	{
 		var generousAuthors = database.Authors
@@ -45,7 +49,7 @@ public class VideoController(ILogger<VideoController> logger, SQLiteContext data
 		return Ok(validVideos);
 	}
 
-	[HttpPost, Authorize]
+	[HttpPost]
 	public async Task<IActionResult> CreateNewVideo([FromBody] NewVideoDTO newVideoDTO)
 	{
 		var author = database.Authors.Where(x => x.ID == newVideoDTO.AuthorID).Select(x => new { x.ID, x.Name }).FirstOrDefault();
@@ -91,8 +95,7 @@ public class VideoController(ILogger<VideoController> logger, SQLiteContext data
 		return Ok(newVideoDTO);
 	}
 
-	[HttpPut, Authorize]
-	[Route("{ID}/Thumbnail")]
+	[HttpPut("{ID}/Thumbnail")]
 	public async Task<IActionResult> SetVideoThumbnail(long ID, IFormFile file)
 	{
 		if (file.Length < 5 || file.Length > VideoID.MAX_THUMBNAIL_SIZE)
@@ -124,31 +127,7 @@ public class VideoController(ILogger<VideoController> logger, SQLiteContext data
 		return Ok("OK");
 	}
 
-	[HttpGet, Authorize]
-	[Route("AllVideo")]
-	public IActionResult GetAllVideo()
-	{
-		return Ok(database.Videos.OrderByDescending(x => x.ID).Select(x => new
-		{
-			x.ID,
-			x.Title,
-			x.Introduction,
-			x.YoutubePage,
-			x.NiconicoID,
-			x.BilibiliPage,
-			x.AuthorID,
-			x.AuthorizedPerVideo,
-			x.UploadDate,
-			x.StatusTranslation,
-			x.StatusScripting,
-			x.StatusHardSubbing,
-			x.AdditionalRequirement,
-			x.FinishedProductLink,
-		}));
-	}
-
-	[HttpGet, Authorize]
-	[Route("WorkStarted")]
+	[HttpGet("WorkStarted")]
 	public IActionResult GetWorkStartedVideo()
 	{
 		return Ok(database.Videos.Where(x =>
