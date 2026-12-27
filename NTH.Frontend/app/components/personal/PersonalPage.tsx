@@ -3,7 +3,7 @@ import UserContext from "../provider/UserContext";
 import IconEditing from "./IconEditing";
 
 const PersonalPage: React.FC = () => {
-  const { currentUser, updateCurrentUser } = useContext(UserContext);
+  const { currentUser } = useContext(UserContext);
   const [displayname, setDisplayname] = useState(currentUser.displayname);
 
   return <div className="flex flex-col w-sm lg:w-2xl mx-auto space-y-3">

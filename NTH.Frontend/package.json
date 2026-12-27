@@ -9,7 +9,8 @@
     "build": "react-router build",
     "dev": "react-router dev",
     "typecheck": "react-router typegen && tsc",
-    "copybuild": "node copydist.cjs"
+    "copybuild": "node copydist.cjs",
+    "expressBackend": "cd ../NTH/ && dotnet run -c Debug --launch-profile http"
   },
   "dependencies": {
     "@react-router/node": "^8",
