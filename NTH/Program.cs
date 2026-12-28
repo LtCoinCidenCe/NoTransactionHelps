@@ -168,7 +168,10 @@ public class Program
 			var addresses = server.Features.GetRequiredFeature<IServerAddressesFeature>();
 			// exception does not stop the program here.
 			if (addresses.Addresses.Count == 0)
+			{
+				return;
 				throw new NTHException("No addresses in server features.");
+			}
 			string firstAddress = addresses.Addresses.First();
 			string statedURL = $"{firstAddress}/api/Ping/Started";
 			using var http = new HttpClient();

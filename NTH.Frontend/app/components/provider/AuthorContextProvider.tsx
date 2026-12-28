@@ -8,6 +8,7 @@ const AuthorContextProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const errorContext = useContext(ErrorContext);
   const { jwt } = useContext(JWTContext);
   const [authors, setAuthors] = useState<AuthorBasic[]>([]);
+  const [version, setVersion] = useState(0);
   useEffect(() => {
     const fetchData = async () => {
       const URLPath = "/api/Author";
@@ -36,7 +37,11 @@ const AuthorContextProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     fetchData();
     return;
   }, []); // useEffect
-  return <AuthorContext value={{ authors, setAuthors }}>{children}</AuthorContext>;
+
+  const updateAuthorData = () => {
+    setVersion(v => v + 1);
+  }
+  return <AuthorContext value={{ authors, setAuthors, updateAuthorData }}>{children}</AuthorContext>;
 };
 
 export default AuthorContextProvider;

@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import UserContext from "../provider/UserContext";
 import ErrorContext from "../provider/ErrorContext";
 import UserCard from "./UserCard";
-import SVGIcons from "~/tools/SVGNTHIcons";
+import SVGNTHIcons from "~/tools/SVGNTHIcons";
 
 const UserGrid: React.FC = () => {
   const errorContext = useContext(ErrorContext);
@@ -20,9 +20,9 @@ const UserGrid: React.FC = () => {
     <div className="container mx-auto p-4">
       {/* 过滤输入框 */}
       <form className="relative mb-6" onSubmit={filterFormSubmit}>
-        <svg xmlns={SVGIcons.xmlns} viewBox={SVGIcons.IconParams[0].viewBox}
+        <svg xmlns={SVGNTHIcons.xmlns} viewBox={SVGNTHIcons.IconParams[0].viewBox}
           className="absolute px-2 py-2 h-full inset-y-0 left-0">
-          <path fill="#c0c0c0" d={SVGIcons.IconParams[0].pathD} />
+          <path fill="#c0c0c0" d={SVGNTHIcons.IconParams[0].pathD} />
         </svg>
         <input
           type="text"

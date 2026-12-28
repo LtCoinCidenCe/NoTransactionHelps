@@ -161,8 +161,8 @@ public sealed class TestDebug
 		var theURI = new Uri(ljnk);
 		var it = theURI.Query.IndexOf("token");
 		var token = theURI.Query.Substring(it + 6).Split('&')[0];
-		var j = theURI.Query.IndexOf("ID");
-		var ID = long.Parse(theURI.Query.Substring(j + 3, 6).Split('&')[0]);
+		var pathSegments = theURI.AbsolutePath.Split('/');
+		var ID = long.Parse(pathSegments[pathSegments.Length - 1]);
 
 		request = new HttpRequestMessage(HttpMethod.Post, "api/Login/InvitedAccountCreation");
 		request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
