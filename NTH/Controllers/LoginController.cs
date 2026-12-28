@@ -1,4 +1,3 @@
-using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
@@ -92,28 +91,28 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 		var linkBuilder = new UriBuilder
 		{
 			Scheme = Request.Scheme,
-			Host = Request.Host.ToUriComponent(),
-			Path = "Invited",
-			Query = $"?ID={dbInvite.ID}&token={salasana}"
+			Host = Request.Host.Host,
+			Port = Request.Host.Port ?? 80,
+			Path = $"Invited/{dbInvite.ID}",
+			Query = $"?token={salasana}"
 		};
 		var ljnk = linkBuilder.ToString();
-		// http://localhost/Invited?ID=1&token=GxnP84ETqcSos+iBDY3RBpQ6YVIM2H4vC8G87pzkgPLL988W6DjMG+s7osotCl8ILTxvQjygLaXGnUYuUd5y3RAAkwLB6y9ZDHkTgXk6wX0Q3D/+zE1fXJFPw3n6ij6I
+		// http://localhost/Invited/1?token=GxnP84ETqcSos+iBDY3RBpQ6YVIM2H4vC8G87pzkgPLL988W6DjMG+s7osotCl8ILTxvQjygLaXGnUYuUd5y3RAAkwLB6y9ZDHkTgXk6wX0Q3D/+zE1fXJFPw3n6ij6I
 
 		return Ok(ljnk);
 	}
 
 	[HttpGet, Route("InvitationTokenValidation")]
 	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
-	public async Task<IActionResult> InvitationTokenValidation
-		([FromQuery, Required] long ID, [FromQuery, Required, MinLength(14), MaxLength(300)] string token)
+	public async Task<IActionResult> InvitationTokenValidation([FromBody]AccountCreationTestDTO accountCreationTestDTO)
 	{
-		var dbToken = await database.UserInvitationLinks.AsNoTracking().FirstOrDefaultAsync(x => x.ID == ID);
+		var dbToken = await database.UserInvitationLinks.AsNoTracking().FirstOrDefaultAsync(x => x.ID == accountCreationTestDTO.ID);
 		if (dbToken is null)
 			return NotFound();
 		if (dbToken.CreatedUser is not null)
 			return BadRequest("Used invitation");
 		byte[] salasana;
-		try { salasana = Convert.FromBase64String(token); }
+		try { salasana = Convert.FromBase64String(accountCreationTestDTO.Token); }
 		catch (FormatException) { return BadRequest(); }
 
 		using var aes0 = Aes.Create();
@@ -140,7 +139,7 @@ public class LoginController(ILogger<LoginController> logger, SQLiteContext data
 	[ProducesResponseType<string>((int)HttpStatusCode.OK)]
 	public async Task<IActionResult> InvitedAccountCreation(AccountCreationDTO accountCreationDTO)
 	{
-		var result = await InvitationTokenValidation(accountCreationDTO.ID, accountCreationDTO.Token);
+		var result = await InvitationTokenValidation(accountCreationDTO);
 		if (result is not OkObjectResult)
 			return result;
 		var userID = userService.CreateNewUser(accountCreationDTO.NewUser) ?? throw new NTHException("I don't know why user is not created");
